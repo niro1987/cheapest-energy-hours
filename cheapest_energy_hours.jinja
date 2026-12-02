@@ -190,7 +190,7 @@
                                     datetime_in_data=true,
                                     data_minutes=60,
                                     mode='start',
-                                    percentile=none,
+                                    percentile=0.2,
                                     time_format=none,
                                     include_today=true,
                                     include_tomorrow=false,
@@ -233,7 +233,7 @@
                                         datetime_in_data=true,
                                         data_minutes=60,
                                         mode='start',
-                                        percentile=none,
+                                        percentile=0.2,
                                         time_format=none,
                                         include_today=true,
                                         include_tomorrow=false,
@@ -607,7 +607,7 @@
                             "Time key '{}' not found in data".format(time_key) if data and time_key not in data[0],
                             "Value key '{}' not found in data".format(value_key) if data and value_key not in data[0],
                             "Invalid mode '{}' selected".format(mode) if mode not in modes,
-                            "Numeric input between 0 and 1 expected for percentile, '{}' can not be processed as a fraction".format(percentile) if mode in ['top', 'bottom'] and not valid_percentile,
+                            "Numeric input between 0 and 1 expected for percentile, '{}' can not be processed as a fraction".format(percentile) if mode in ['top', 'bottom', 'all'] and not valid_percentile,
                             "Boolean input expected for include_today, '{}' can not be processed as a boolean".format(include_today) if include_today | bool("") is not boolean,
                             "Boolean input expected for include_tomorrow, '{}' can not be processed as a boolean".format(include_tomorrow) if include_tomorrow | bool("") is not boolean,
                             "Boolean input expected for look_ahead, '{}' can not be processed as a boolean".format(look_ahead) if look_ahead | bool("") is not boolean,
@@ -709,6 +709,12 @@
                         {%- endfor -%}
                         {%- set values = ns.new_values -%}
                     {%- endif -%}
+                    {%- set percentile_prices = values | map(attribute='original_value') | list if pt != 0 else values | map(attribute=value_key) | list -%}
+                    {%- set percentile_prices = percentile_prices | sort | list -%}
+                    {%- set percentile_count = [((percentile_prices | count * (percentile | float)) | round(0, 'ceil') | int), 1] | max -%}
+                    {%- set percentile_count = [percentile_count, percentile_prices | count] | min -%}
+                    {%- set percentile_top = percentile_prices[percentile_prices | count - percentile_count] | round(precision | default(5)) -%}
+                    {%- set percentile_bottom = percentile_prices[percentile_count - 1] | round(precision | default(5)) -%}
                     {%- set split = mode == 'split' or (split and mode not in ['top', 'bottom']) -%}
                     {%- set pr = precision | default(5) -%}
                     {%- if split -%} {#- start of calculations for split -#}
@@ -845,6 +851,8 @@
                                                     time_min = _format_date(as_datetime(time_min), time_format | default(none)),
                                                     time_max = _format_date(as_datetime(time_max), time_format | default(none)),
                                                     is_now = is_now,
+                                                    top = percentile_top,
+                                                    bottom = percentile_bottom,
                                                     all = split_all
                                                 )
                             -%} 
@@ -978,18 +986,15 @@
                                                         is_now=output.is_now,
                                                         extreme_now=output.extreme_now,
                                                         estimated_costs=output.estimated_costs,
+                                                        top=percentile_top,
+                                                        bottom=percentile_bottom,
                                                         datapoints_per_hour=dph,
                                                         hours=h | default(hours | default(1, true) | float(1)),
                                                         datapoints=dp
                                                     )
                                 -%}
                             {%- elif mode in ['top', 'bottom'] -%}
-                                {%- set percentile_prices = values | map(attribute='original_value') | list if pt != 0 else values | map(attribute=value_key) | list -%}
-                                {%- set percentile_prices = percentile_prices | sort | list -%}
-                                {%- set percentile_count = [((percentile_prices | count * (percentile | float)) | round(0, 'ceil') | int), 1] | max -%}
-                                {%- set percentile_count = [percentile_count, percentile_prices | count] | min -%}
-                                {%- set percentile_index = percentile_prices | count - percentile_count if mode == 'top' else percentile_count - 1 -%}
-                                {%- set macro_output = percentile_prices[percentile_index] | round(pr) -%}
+                                {%- set macro_output = percentile_top if mode == 'top' else percentile_bottom -%}
                             {%- else -%}
                                 {%- set macro_output = output[mode] -%}
                             {%- endif -%}

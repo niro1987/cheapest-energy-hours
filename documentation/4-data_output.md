@@ -21,7 +21,7 @@ Outputs debug data besides the actual output of the macro
 ### **precision** <span style="color:grey">_integer (default: 5)_</span>
 The number of decimals used for the price output
 ***
-### **percentile** <span style="color:grey">_float (required for `mode='top'` or `mode='bottom'`)_</span>
+### **percentile** <span style="color:grey">_float (default: 0.2)_</span>
 A fraction from `0` to `1` used by the percentile output modes. For example, `percentile=0.2` selects the price cutoff for the 20% tail. The cutoff is the nearest-rank price in the configured time range; when prices tie at the cutoff, more than the requested fraction may match.
 ***
 ### **time_format** <span style="color:grey">_string (default: none)_</span>
@@ -61,9 +61,9 @@ Will be used as output instead of error messages. So for eg in combination with 
 |`is_now`|Returns `True` if the current time is within the consecutive based on your selection, otherwise `False`|
 |`extreme_now`|Returns `"true"` if the current time matches the lowest (or highest in case `lowest=false`) price in the time range. Can be used in combination with `price_tolerance`|
 |`estimated_costs`|Returns the estimated costs based on the `kwh` and optionally the `weight` input|
-|`top`|Returns the price cutoff for the requested fraction of highest prices in the configured time range. Requires `percentile`|
-|`bottom`|Returns the price cutoff for the requested fraction of lowest prices in the configured time range. Requires `percentile`|
-|`all`|Outputs all the above modes in a dictionary. This can be useful if you need more than one output mode for the same selection. Besides the data from all modes above, it will also output the number of hours used for the calculation (it can differ from the input because of the calculation to split the data), the number or datapoints per hour used for the calculations, and the total number of datapoints. [example](#example-output-modeall|
+|`top`|Returns the price cutoff for the requested fraction of highest prices in the configured time range|
+|`bottom`|Returns the price cutoff for the requested fraction of lowest prices in the configured time range|
+|`all`|Outputs all the above modes in a dictionary. This can be useful if you need more than one output mode for the same selection. Besides the data from all modes above, it will also output the number of hours used for the calculation (it can differ from the input because of the calculation to split the data), the number or datapoints per hour used for the calculations, and the total number of datapoints. The `top` and `bottom` cutoffs use `percentile` (default `0.2`). [example](#example-output-modeall|
 |`split`|This will output the same as when `split=true, mode="all"` is set.
 
 #### EXAMPLE OUTPUT MODE="ALL"
